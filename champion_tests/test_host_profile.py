@@ -1,6 +1,7 @@
 """Regression tests for the optional, isolated CoreS3 host-first profile."""
 
 from pathlib import Path
+import os
 import subprocess
 import unittest
 
@@ -10,8 +11,13 @@ PROFILE = "sdkconfig.defaults.profile.champion-host"
 
 class HostProfileTests(unittest.TestCase):
     def make_dry_run(self, *args):
+        # CI itself exports PROFILE=champion-host for the subsequent build.
+        # Test each Makefile invocation independently of ambient build flags.
+        env = os.environ.copy()
+        for key in ("PROFILE", "BOARD", "BUILD_DIR", "RELEASE_DIR", "MAKEFLAGS", "MFLAGS"):
+            env.pop(key, None)
         return subprocess.run(
-            ["make", "-n", *args], cwd=ROOT, capture_output=True, text=True
+            ["make", "-n", *args], cwd=ROOT, env=env, capture_output=True, text=True
         )
 
     def test_board_default_unchanged(self):
