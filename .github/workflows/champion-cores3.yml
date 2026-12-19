@@ -2,6 +2,14 @@ name: Champion CoreS3 (Gemini Live + Google Search)
 
 on:
   workflow_dispatch:
+    inputs:
+      profile:
+        description: Firmware build profile
+        type: choice
+        options:
+          - default
+          - champion-host
+        default: default
   push:
     branches:
       - main
@@ -10,6 +18,7 @@ on:
       - feature/play-v2-camera-i18n
       - feature/play-v3-hardware-fixes
       - feature/play-v4-kids-dialogue-face-gate
+      - feature/champion-host-firmware-profile
     paths:
       - 'main/conversation_task.cpp'
       - 'main/device_ui.cpp'
@@ -26,6 +35,13 @@ on:
       - 'components/conversation/gemini_live_client.cpp'
       - '.github/workflows/champion-cores3.yml'
       - 'champion_tests/**'
+      - 'Makefile'
+      - 'sdkconfig.defaults.profile.champion-host'
+      - 'main/app_main.cpp'
+      - 'main/hmm_voice.cpp'
+      - 'main/sano_weights.cpp'
+      - 'components/jtts/**'
+      - 'docs/CHAMPION_HOST_FIRMWARE.md'
       - 'docs/CHAMPION.md'
       - 'docs/PLAY_V2.md'
       - 'docs/PLAY_V4.md'
@@ -35,6 +51,8 @@ permissions:
 
 jobs:
   build:
+    env:
+      PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.profile || (github.ref_name == 'feature/champion-host-firmware-profile' && 'champion-host' || 'default') }}
     runs-on: ubuntu-24.04
     container:
       image: espressif/idf:v5.5.5
@@ -88,20 +106,33 @@ jobs:
           . "$IDF_PATH/export.sh"
           echo "champion-${GITHUB_SHA:0:7}" > version.txt
           cp version.txt recovery/version.txt
-          make set-target BOARD=cores3
-          make build BOARD=cores3
+          make set-target BOARD=cores3 PROFILE="$PROFILE"
+          make build BOARD=cores3 PROFILE="$PROFILE"
+
+          # Verify the effective Kconfig, not just the committed overlay.
+          if [ "$PROFILE" = champion-host ]; then
+            cfg=build-cores3-champion-host/sdkconfig
+            grep -q '^CONFIG_STACKCHAN_CONVERSATION_ENABLED=y$' "$cfg"
+            grep -q '^CONFIG_STACKCHAN_CAMERA_ENABLED=y$' "$cfg"
+            for flag in STACKCHAN_ASR_ENABLED JTTS_ENABLE_HMM JTTS_ENABLE_SANOTTS; do
+              grep -q "^# CONFIG_${flag} is not set$" "$cfg"
+            done
+          fi
           make -C recovery set-target BOARD=cores3 IDF_PATH="$IDF_PATH"
           make -C recovery build BOARD=cores3 IDF_PATH="$IDF_PATH"
 
       - name: Package correct ADR-001 flash layout
         shell: bash
         run: |
-          python3 script/pack_release.py --board cores3 --version "champion-${GITHUB_SHA:0:7}" --out release/cores3
+          main_build=build-cores3
+          if [ "$PROFILE" = champion-host ]; then main_build=build-cores3-champion-host; fi
+          python3 script/pack_release.py --board cores3 --version "champion-${GITHUB_SHA:0:7}" --main-build "$main_build" --out release/cores3
           test -s release/cores3/flash_args
           test -s release/cores3/flash_manifest.json
           test -s release/cores3/recovery.bin
           test -s release/cores3/bootctl.bin
           cp docs/CHAMPION.md release/cores3/README_CHAMPION.md
+          cp docs/CHAMPION_HOST_FIRMWARE.md release/cores3/README_HOST_PROFILE.md
           mkdir -p release/cores3/audio_preview
           cp build_audio_preview/*.wav release/cores3/audio_preview/
           test -s release/cores3/audio_preview/dali.wav
@@ -110,7 +141,7 @@ jobs:
       - name: Upload flashable firmware package
         uses: actions/upload-artifact@v4
         with:
-          name: champion-cores3-firmware
+          name: ${{ env.PROFILE == 'champion-host' && 'champion-host-cores3-firmware' || 'champion-cores3-firmware' }}
           path: release/cores3/
           if-no-files-found: error
           retention-days: 30
