@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Champion | Simulator</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div>
+        <h1>Champion <span>Simulator</span></h1>
+        <p>Persian play · virtual CoreS3</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="connection" id="connection" role="status">Connecting…</span>
+        <button id="restart" class="quiet" type="button">New simulator session</button>
+      </div>
+    </header>
+    <div class="workspace">
+      <section class="device-panel" aria-label="Virtual robot">
+        <div class="device-head">
+          <div class="device-camera" aria-hidden="true"></div>
+          <div class="device-display" id="device-display">
+            <div class="face" id="face" data-expression="neutral" aria-label="Robot face">
+              <div class="eyes" aria-hidden="true"><span></span><span></span></div>
+              <div class="mouth" aria-hidden="true"></div>
+            </div>
+            <div id="screen-colors" class="screen-colors" hidden>
+              <button type="button" class="color red" data-color="red" aria-label="Red / قرمز"></button>
+              <button type="button" class="color blue" data-color="blue" aria-label="Blue / آبی"></button>
+              <button type="button" class="color yellow" data-color="yellow" aria-label="Yellow / زرد"></button>
+            </div>
+          </div>
+          <div class="device-logo" id="device-mode">CHAMPION</div>
+        </div>
+        <div class="device-neck" aria-hidden="true"></div>
+        <div class="device-base" aria-hidden="true"></div>
+        <div class="dialogue">
+          <p class="label">Robot says</p>
+          <p id="utterance" lang="fa" dir="rtl" aria-live="polite">…</p>
+          <div class="audio-controls">
+            <label><input type="checkbox" id="audio-enabled"> Play cached audio</label>
+            <button type="button" id="replay" class="quiet" disabled>Replay</button>
+          </div>
+          <p id="audio-status" class="supporting" role="status">Text preview only</p>
+        </div>
+      </section>
+      <section class="controls-panel" aria-label="Simulator controls">
+        <details id="connection-settings" class="connection-settings">
+          <summary>Connection settings</summary>
+          <form id="token-form" class="field">
+            <label for="token-input">Server access token</label>
+            <div class="speech-row">
+              <input id="token-input" type="password" autocomplete="off" spellcheck="false" placeholder="Optional on this device">
+              <button type="submit">Connect</button>
+            </div>
+            <p class="supporting">Kept only in this page, not saved in browser storage.</p>
+          </form>
+        </details>
+        <div class="field device-choice">
+          <label for="device-select">Controlled device</label>
+          <div class="speech-row">
+            <select id="device-select"><option value="">Browser simulator</option></select>
+            <button type="button" class="quiet" id="device-scan">Scan</button>
+          </div>
+          <p id="device-status" class="supporting">Simulator mode · no hardware commands.</p>
+        </div>
+        <div class="section-header"><h2>Play</h2><p>Select a game to begin.</p></div>
+        <div class="game-buttons">
+          <button type="button" data-game="colors" class="game-button">
+            <span class="palette" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span><strong>Colors</strong><small lang="fa" dir="rtl">رنگ‌ها</small></span>
+          </button>
+          <button type="button" data-game="peekaboo" class="game-button">
+            <span class="peek-icon" aria-hidden="true">◉</span>
+            <span><strong>Peekaboo</strong><small lang="fa" dir="rtl">دالی موشه</small></span>
+          </button>
+        </div>
+        <button type="button" class="quiet stop-game" id="stop-game">Stop game</button>
+        <div class="section-header"><h2>Simulated inputs</h2><p>Send a child’s input to the server.</p></div>
+        <div class="field">
+          <label>Camera signal <small>Manual · no images shared</small></label>
+          <div class="segmented" role="group" aria-label="Simulated camera signal">
+            <button type="button" data-face="true" aria-pressed="false">Face visible</button>
+            <button type="button" data-face="false" aria-pressed="false">Face hidden</button>
+          </div>
+          <p class="supporting">Each click represents one frame. Two matching frames confirm a change.</p>
+        </div>
+        <details class="connection-settings">
+          <summary>Test face detection with an image</summary>
+          <form id="image-form" class="field">
+            <label for="image-input">Choose a test image</label>
+            <input id="image-input" type="file" accept="image/png,image/jpeg,image/webp">
+            <button type="submit">Analyze selected image</button>
+            <p class="supporting">Only the selected file is sent to this server; no camera is activated. Use non-private test images. Requires the optional vision backend.</p>
+          </form>
+        </details>
+        <form id="speech-form" class="field">
+          <label for="speech-input">Speech transcript <small>No microphone</small></label>
+          <div class="speech-row">
+            <input id="speech-input" name="speech" maxlength="400" type="text" lang="fa" dir="rtl" placeholder="قرمز" autocomplete="off">
+            <button type="submit">Send</button>
+          </div>
+          <p class="supporting">Enter Persian text to exercise understanding and game logic.</p>
+        </form>
+        <details class="connection-settings">
+          <summary>Test speech recognition with a WAV file</summary>
+          <form id="audio-form" class="field">
+            <label for="audio-input">Choose a short mono PCM WAV</label>
+            <input id="audio-input" type="file" accept=".wav,audio/wav,audio/x-wav">
+            <button type="submit">Transcribe selected audio</button>
+            <p class="supporting">Up to 512 KiB. Only the chosen file is sent to this server; no microphone is activated. Use a non-private test recording. Requires the optional speech backend.</p>
+            <p id="transcript" class="supporting" lang="fa" dir="rtl"></p>
+          </form>
+        </details>
+        <div class="quick-words" aria-label="Test phrases">
+          <button type="button" data-speech="قرمز" lang="fa">قرمز</button>
+          <button type="button" data-speech="آبی" lang="fa">آبی</button>
+          <button type="button" data-speech="زرد" lang="fa">زرد</button>
+          <button type="button" data-speech="دالی" lang="fa">دالی</button>
+          <button type="button" data-speech="نمی‌دونم" lang="fa">نمی‌دونم</button>
+        </div>
+        <div class="section-header state-header"><h2>Session state</h2><button id="refresh" type="button" class="quiet">Refresh</button></div>
+        <dl class="state-grid">
+          <div><dt>Game</dt><dd id="state-game">—</dd></div>
+          <div><dt>Phase</dt><dd id="state-phase">—</dd></div>
+          <div><dt>Round</dt><dd id="state-round">—</dd></div>
+          <div><dt>Score</dt><dd id="state-score">—</dd></div>
+          <div><dt>Target <span title="Developer-only test detail">ⓘ</span></dt><dd id="state-target">—</dd></div>
+          <div><dt>Face</dt><dd id="state-face_present">—</dd></div>
+        </dl>
+        <p class="error" id="error" role="alert" hidden></p>
+      </section>
+    </div>
+    <section class="timeline" aria-label="Event timeline">
+      <div class="section-header"><div><h2>Event timeline</h2><p>Inputs, server responses and measured request latency.</p></div><button id="clear" class="quiet" type="button">Clear</button></div>
+      <ol id="events" aria-live="polite"><li id="empty-events" class="supporting">No interaction yet.</li></ol>
+    </section>
+    <footer>Virtual interaction only · real camera, microphone, speaker, network and motor performance require hardware tests.</footer>
+  </main>
+</body>
+</html>

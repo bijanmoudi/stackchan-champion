@@ -1,0 +1,10 @@
+.venv
+.champion
+.env
+__pycache__
+**/__pycache__
+tests
+*.wav
+*.onnx
+*.gguf
+*.bin
