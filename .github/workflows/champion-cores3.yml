@@ -40,6 +40,7 @@ on:
       - 'main/app_main.cpp'
       - 'main/hmm_voice.cpp'
       - 'main/sano_weights.cpp'
+      - 'components/jtts/**'
       - 'docs/CHAMPION_HOST_FIRMWARE.md'
       - 'docs/CHAMPION.md'
       - 'docs/PLAY_V2.md'
