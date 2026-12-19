@@ -1,0 +1,12 @@
+# Host-first experimental CoreS3 overlay. Keep board/flash/bootloader layout,
+# camera, audio streaming, touch and servo unchanged. Use BOARD=cores3.
+# The laptop supplies Persian STT/TTS; the V4 prerecorded clips remain as
+# offline fallback. This does not auto-enable a microphone or change saved
+# providers/network settings.
+CONFIG_STACKCHAN_CONVERSATION_ENABLED=y
+CONFIG_STACKCHAN_CAMERA_ENABLED=y
+# Disable unused heavy local Japanese language inference/voice engines.
+CONFIG_STACKCHAN_ASR_ENABLED=n
+CONFIG_JTTS_ENABLE_HMM=n
+CONFIG_JTTS_ENABLE_SANOTTS=n
+CONFIG_SR_WN_WN9L_JA_KONNICHIHAESP_TTS3=n

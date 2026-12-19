@@ -89,6 +89,9 @@ bool map_and_load(const esp_partition_t* part, std::uint32_t size, bool check_cr
 }  // namespace
 
 bool init() {
+#if !CONFIG_JTTS_ENABLE_SANOTTS
+    return false;
+#endif
     const esp_partition_t* part = find_partition();
     if (part == nullptr) {
         ESP_LOGI(kTag, "no \"%s\" partition — sanoTTS disabled", kPart);

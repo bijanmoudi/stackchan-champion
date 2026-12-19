@@ -343,6 +343,16 @@ extern "C" void app_main()
     }
     static stackchan::config::DeviceConfig cfg = stackchan::config::load();
 
+#if !defined(CONFIG_STACKCHAN_ASR_ENABLED)
+    // An upgrade can preserve the previous firmware's ASR-only mode even if
+    // this profile omits WakeNet. Fall back to the local mic-lipsync mode
+    // instead of unexpectedly enabling network audio; leave NVS unchanged.
+    if (cfg.operation_mode == stackchan::config::OperationMode::AsrLocal) {
+        ESP_LOGW(kTag, "local ASR unavailable — using mic lipsync");
+        cfg.operation_mode = stackchan::config::OperationMode::MicLipSync;
+    }
+#endif
+
 #if defined(CONFIG_STACKCHAN_ESPNOW_POC)
     // [ESP-NOW PoC] 通常起動をスキップし、M5Stack 公式 Stack-chan 互換の ESP-NOW
     // 送受信だけ走らせる。固定チャネル + AP 非接続が前提なので通常 WiFi と排他。

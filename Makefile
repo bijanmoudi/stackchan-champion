@@ -18,7 +18,20 @@ TARGET      ?= esp32s3
 #              2.54 mm バス経由のオプション (Phase 3).
 # Default cores3 keeps `make build` backward-compatible.
 BOARD       ?= cores3
+# Optional host-first profile; defaults keep the upstream board build unchanged.
+PROFILE     ?= default
+ifeq ($(PROFILE),default)
 BUILD_DIR    = build-$(BOARD)
+RELEASE_DIR  = release/$(BOARD)
+else ifeq ($(PROFILE),champion-host)
+ifneq ($(BOARD),cores3)
+$(error PROFILE=champion-host requires BOARD=cores3)
+endif
+BUILD_DIR    = build-$(BOARD)-$(PROFILE)
+RELEASE_DIR  = release/$(BOARD)-$(PROFILE)
+else
+$(error Unknown PROFILE=$(PROFILE); use default or champion-host)
+endif
 
 # Serial port for flash / monitor / erase-flash. Leave unset to let idf.py
 # auto-detect; pass on the command line (`make flash PORT=/dev/ttyACM0`) or
@@ -34,6 +47,7 @@ IDFPY_PORT   = $(if $(PORT),-p $(PORT))
 #   - sdkconfig.defaults.<target>         (committed, per-chip — esp32s3 here)
 #   - sdkconfig.defaults.<board>          (committed, per-board variant — cores3
 #     / atoms3r; PSRAM mode lives here)
+#   - sdkconfig.defaults.profile.<profile> (optional committed feature overlay)
 #   - sdkconfig.defaults.local            (gitignored, host-specific overrides;
 #     the last entry wins for duplicate keys so local values trump committed
 #     defaults)
@@ -43,6 +57,9 @@ SDKCONFIG_DEFAULTS_HW  := $(SDKCONFIG_DEFAULTS_HW);sdkconfig.defaults.$(TARGET)
 endif
 ifneq (,$(wildcard sdkconfig.defaults.$(BOARD)))
 SDKCONFIG_DEFAULTS_HW  := $(SDKCONFIG_DEFAULTS_HW);sdkconfig.defaults.$(BOARD)
+endif
+ifneq ($(PROFILE),default)
+SDKCONFIG_DEFAULTS_HW  := $(SDKCONFIG_DEFAULTS_HW);sdkconfig.defaults.profile.$(PROFILE)
 endif
 ifneq (,$(wildcard sdkconfig.defaults.local))
 SDKCONFIG_DEFAULTS_HW  := $(SDKCONFIG_DEFAULTS_HW);sdkconfig.defaults.local
@@ -228,4 +245,4 @@ recovery-build:
 	$(MAKE) -C recovery build BOARD=$(BOARD) IDF_PATH=$(IDF_PATH)
 
 pack:
-	python3 script/pack_release.py --board $(BOARD) --version $(VERSION) --out release/$(BOARD)
+	python3 script/pack_release.py --board $(BOARD) --version $(VERSION) --main-build $(BUILD_DIR) --out $(RELEASE_DIR)

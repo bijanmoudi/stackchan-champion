@@ -120,6 +120,9 @@ bool map_and_load(const esp_partition_t* part, std::uint32_t size, bool check_cr
 }  // namespace
 
 bool init() {
+#if !CONFIG_JTTS_ENABLE_HMM
+    return false;
+#endif
     const esp_partition_t* part = find_partition();
     if (part == nullptr) {
         ESP_LOGI(kTag, "no HMM voice storage (no \"%s\" partition / HMM disabled)", kPart);
@@ -139,6 +142,11 @@ bool init() {
 }
 
 const char* store(std::span<const std::uint8_t> data) {
+#if !CONFIG_JTTS_ENABLE_HMM
+    // Preserve stored data: the disabled synthesis stub cannot load it.
+    (void)data;
+    return "HMM engine is not built into this firmware";
+#endif
     if (data.empty()) return "empty body";
     const esp_partition_t* part = find_partition();
     if (part == nullptr) return "HMM voice storage unavailable on this board";
