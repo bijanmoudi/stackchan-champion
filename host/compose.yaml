@@ -1,0 +1,18 @@
+services:
+  champion:
+    build: .
+    ports:
+      - "${CHAMPION_BIND:-127.0.0.1}:8765:8765"
+    environment:
+      CHAMPION_TOKEN: "${CHAMPION_TOKEN:?Set a private Champion token (24+ characters) in host/.env}"
+      CHAMPION_INITIAL_GAME: "${CHAMPION_INITIAL_GAME:-peekaboo}"
+    volumes:
+      - champion-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=2).close()"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+volumes:
+  champion-data:
